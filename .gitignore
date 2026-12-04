@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.wav
+.DS_Store

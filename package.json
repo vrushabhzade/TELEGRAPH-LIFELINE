@@ -1,0 +1,32 @@
+{
+  "name": "telegraph-lifeline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline PWA that sends short structured emergency alerts between phones as sound (BFSK).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "npm run gen:check && vitest run",
+    "test:roundtrip": "vitest run tests/sim",
+    "gen:protocol": "tsx scripts/gen-protocol.ts",
+    "gen:check": "tsx scripts/gen-protocol.ts --check",
+    "mcp": "tsx mcp/server.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
