@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test": "npm run gen:check && vitest run",
     "test:roundtrip": "vitest run tests/sim",
+    "hook:protocol": "npm run gen:protocol && npm run test:roundtrip",
     "gen:protocol": "tsx scripts/gen-protocol.ts",
     "gen:check": "tsx scripts/gen-protocol.ts --check",
     "mcp": "tsx mcp/server.ts"

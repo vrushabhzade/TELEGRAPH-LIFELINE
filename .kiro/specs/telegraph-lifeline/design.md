@@ -368,7 +368,7 @@ Each profile reports metrics at least 5 times per second. The meter shows the be
 
 - **Level**: RMS in dBFS over the last 200 ms.
 - **Clipping**: more than 1% of samples with |x| ≥ 0.99 in the last 500 ms shows "Too loud: move the phones apart or lower the sender's volume."
-- **Tone SNR**: `10·log10(max(E_mark, E_space) / mean(E_probeA, E_probeB))` at the best offset, smoothed over 500 ms. Below 6 dB the meter shows "No signal" and no number.
+- **Tone SNR**: per symbol, `max(E_mark, E_space)` at the best of the 8 offsets divided by the mean probe energy over all 8 offsets, summed over 500 ms. Below 10 dB the meter shows "No signal" and no number. In simulation with noise alone, picking the best offset makes the statistic read about 4.4 dB on average, with a peak of 8.1 dB, so 10 dB leaves a margin. With a signal present, it was within about 1 dB of the theoretical per-symbol SNR from −10 to 0 dB wideband, and about 4 dB low at +10 dB.
 - **Label**: Good ≥ 15 dB, Fair 12–15 dB, Poor < 12 dB. In white noise, 15 dB tone SNR corresponds to a BER around 7e-8 and 12 dB to around 2e-4 (above 98% frame success). These thresholds are recalibrated on real phones in task 6. Level never affects the label.
 - **Receiving**: shown while any reader is active.
 - **Counters**: valid frames, and rejected frames broken down by reason.
