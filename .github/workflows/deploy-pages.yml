@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Build and deploy GitHub Pages
 
 on:
   push:
@@ -13,8 +13,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pages-status:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - name: Check whether GitHub Pages is enabled
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl --silent --show-error \
+            --output /tmp/pages.json \
+            --write-out '%{http_code}' \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header 'Accept: application/vnd.github+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages")
+          if [ "$status" = '200' ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+            echo '### GitHub Pages is enabled' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo '### Build passed; deployment skipped' >> "$GITHUB_STEP_SUMMARY"
+            echo '' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Enable **Settings → Pages → Source: GitHub Actions**, then rerun this workflow.' >> "$GITHUB_STEP_SUMMARY"
+            echo "Pages API status: $status" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
     runs-on: ubuntu-latest
+    needs: pages-status
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -32,19 +63,22 @@ jobs:
         run: npm run build
 
       - name: Configure GitHub Pages
+        if: needs.pages-status.outputs.enabled == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload GitHub Pages artifact
+        if: needs.pages-status.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
+    if: needs.pages-status.outputs.enabled == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [pages-status, build]
     permissions:
       contents: read
       pages: write
