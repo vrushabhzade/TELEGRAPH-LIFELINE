@@ -1,0 +1,62 @@
+[
+    {
+        "id":  "s0",
+        "say":  "Telegraph Lifeline sends a short emergency alert from one phone to another as sound. No network, no Bluetooth, and no server.",
+        "at":  1
+    },
+    {
+        "id":  "s1",
+        "say":  "Here are two phone screens, running in Chrome. Both loaded the app once while online. Now the network is off and the pages reload. The Ready offline badge shows they still work.",
+        "at":  11
+    },
+    {
+        "id":  "s2a",
+        "say":  "On the sender, I pick an alert type. Red is urgent, amber is caution, and green is safe. Every option has an icon and a label, not just a color.",
+        "at":  25
+    },
+    {
+        "id":  "s2b",
+        "say":  "For the location, I search the built-in place list and choose Shelter A. Typed text is never sent. Only the place number goes over the air.",
+        "at":  37
+    },
+    {
+        "id":  "s2c",
+        "say":  "Three people. The preview card shows exactly what will be sent.",
+        "at":  48
+    },
+    {
+        "id":  "s3",
+        "say":  "On the receiver, I start listening. Now, send.",
+        "at":  53.5
+    },
+    {
+        "id":  "s4",
+        "say":  "The alert arrived and passed its checksum, shown by C R C O K. The sender repeats it three times, and the receiver merges the copies into one entry.",
+        "at":  69
+    },
+    {
+        "id":  "s5",
+        "say":  "Resend repeats the same message with the same I D, so receivers will not show it twice. Done clears the form.",
+        "at":  82
+    },
+    {
+        "id":  "s6",
+        "say":  "Coordinates work too. Use my GPS fills them in, and they are rounded to about one kilometer before sending.",
+        "at":  92
+    },
+    {
+        "id":  "s7",
+        "say":  "Under the hood, this is two-tone frequency shift keying at forty bits per second. An alert is ten bytes with a sixteen bit checksum, and three copies take about nine seconds.",
+        "at":  103
+    },
+    {
+        "id":  "s8",
+        "say":  "In this demo, the receiver\u0027s microphone is fed the sender\u0027s recorded tones. On real phones, it works in a quiet room, over a few meters.",
+        "at":  118
+    },
+    {
+        "id":  "s9",
+        "say":  "It is slow on purpose, so the alert arrives intact. It does not replace emergency services.",
+        "at":  128.5
+    }
+]
