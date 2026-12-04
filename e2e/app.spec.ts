@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
 import { makeWav } from '../scripts/make-wav.ts';
 
-const BASE = 'http://localhost:4173';
+const BASE = 'http://127.0.0.1:4173';
 
 test('works offline after the first load and never contacts another origin', async ({ page, context }) => {
   const foreign: string[] = [];

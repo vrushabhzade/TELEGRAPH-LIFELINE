@@ -10,7 +10,7 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext({ ...devices['Pixel 7'], permissions: ['microphone'] });
 const page = await context.newPage();
-await page.goto('http://localhost:4173');
+await page.goto('http://127.0.0.1:4173');
 await page.getByRole('button', { name: /Need medical help/ }).click();
 await page.getByRole('radio', { name: 'Place' }).check();
 await page.locator('#place').selectOption('2');
