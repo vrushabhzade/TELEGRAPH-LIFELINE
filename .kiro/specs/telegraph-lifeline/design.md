@@ -487,7 +487,7 @@ Output:
 ### `.kiro/hooks/protocol-roundtrip.json`
 
 - Trigger: `PostFileSave`, with a path regex matching `protocol.md`, `src/core/generated/*`, `src/core/crc.ts`, `src/core/frame.ts`, and `src/core/modem/*`.
-- Action: the command `npm run hook:protocol`, which runs `npm run gen:protocol` then `npm run test:roundtrip`. A non-zero exit reports the failing profile, SNR, seed, or drift case. The hook description says to fix the code, not the test thresholds.
+- Action: the command `npm run hook:protocol`, which runs `npm run gen:protocol` then `npm run test:roundtrip`. The latter runs only the required SNR round trips, timing-drift cases, and corrupted-CRC audio tests. A non-zero exit reports the failing profile, SNR, seed, drift, or rejection case. The hook description says to fix the code, not the test thresholds.
 
 ## Error Handling
 
@@ -508,7 +508,7 @@ Output:
 - **Unit (Vitest, Node environment)**: CRC check value; generated pack/unpack against both worked examples; location rounding and bounds (for example longitude 180 wraps to −180, latitude 90 maps to index 18000); single-bit flip rejection of all 80 body bits; reserved-value rejection; message ID allocation; dedup with a fake clock.
 - **Generated code**: `gen:check` freshness; a literal grep for protocol constants outside the generated module; generator rule violations exercised with bad fixtures.
 - **Encoder**: determinism; Goertzel on each rendered symbol shows the correct tone ≥ 30 dB above the other; no phase jump at boundaries (sample-to-sample difference bounded); peak ≤ amplitude; correct length at 44.1 kHz and 48 kHz.
-- **Simulation (`npm run test:roundtrip`)**:
+- **Simulation (`npm run test:roundtrip`)** runs only the required SNR round trips, timing-drift cases, and corrupted-CRC audio tests for fast hook feedback. The complete `npm test` suite also runs false-accept and signal-metric cases:
   - Round trip: 2 profiles × SNR {+20, +10, 0, −10} dB × 20 seeds, at 48 kHz, plus the 0 dB case at 44.1 kHz, all required to pass.
   - Report: −15 and −20 dB success rate and BER, printed as a table.
   - Distortion: 0.5 and 1.0 at +10 dB pass.
@@ -516,7 +516,7 @@ Output:
   - Corrupted CRC: an audio frame built with a wrong CRC yields no alert and `rejected.crc === 1`.
   - False accepts: 60 s of noise only gives zero alerts; a frame at −30 dB gives zero wrong alerts.
   - Duplicates: a three-copy transmission through the simulator gives one entry with `copiesHeard === 3`.
-- **E2E (Playwright, Chromium)**: (a) load, wait for the service worker, go offline, reload, and check the UI works and no request left the origin; (b) launch Chromium with `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=<sim.wav>` and check that the decoded alert appears in the Listen log.
+- **E2E (Playwright, Chromium)**: (a) load and precache online, go offline, reload, compose an alert, start Web Audio playback and cancel it, and verify no request leaves the origin; (b) with a fake microphone, precache online, go offline, decode an alert, verify half-duplex Wake Lock release/reacquisition around a cancelled transmission, stop listening, reload offline, and verify the persisted `CRC OK` alert.
 - **Field test (manual, `docs/field-test.md`)**: two named phones, airplane mode, quiet room, 0.5 m and 1 m, 10 sends per profile, recording success, tone SNR, and the noise conditions. This is the evidence for the Definition of Done.
 
 ## Performance

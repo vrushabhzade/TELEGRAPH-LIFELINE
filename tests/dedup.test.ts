@@ -92,6 +92,24 @@ describe('deduplication', () => {
     expect(new AlertLog(store).entries()).toHaveLength(0);
   });
 
+  it('rejects persisted entries whose alert does not match the validated header', () => {
+    const store = new MemoryStore();
+    const r = valid(h);
+    const entry = {
+      key: dedupKey(r.header),
+      alert: { ...r.alert, headcount: r.alert.headcount + 1 },
+      header: r.header,
+      firstHeard: 1000,
+      lastHeard: 1000,
+      copiesHeard: 1,
+      minHop: r.header.hopCount,
+      speed: 'slow',
+      toneSnrDb: 30,
+    };
+    store.set(LOG_KEY, JSON.stringify([entry]));
+    expect(new AlertLog(store, () => 1000).entries()).toHaveLength(0);
+  });
+
   it('a three-copy transmission through the simulator gives exactly one entry', () => {
     const r = simulateChannel({ header: h, noiseLevel: noiseLevelForSnr(10), distortion: 0, copies: 3, seed: 3 });
     const log = new AlertLog(new MemoryStore(), () => 1000);

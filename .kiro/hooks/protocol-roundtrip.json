@@ -4,7 +4,7 @@
     {
       "name": "Protocol round-trip tests",
       "trigger": "PostFileSave",
-      "description": "When protocol.md, the generated protocol module, the CRC or frame module, or any modem encoder/decoder file is saved: regenerate src/core/generated/protocol.ts from protocol.md, then run the round-trip tests at +20, +10, 0, -10 dB (plus drift, corrupted-CRC, and false-accept tests). A non-zero exit means a failing profile, SNR, seed, or drift case; fix the code, never the test thresholds.",
+      "description": "When protocol.md, the generated protocol module, the CRC or frame module, or any modem encoder/decoder file is saved: regenerate src/core/generated/protocol.ts from protocol.md, then run the round-trip, timing-drift, and corrupted-CRC tests. A non-zero exit means a failing profile, SNR, seed, drift, or rejection case; fix the code, never the test thresholds.",
       "matcher": "(^|[\\\\/])(protocol\\.md|src[\\\\/]core[\\\\/](generated[\\\\/][^\\\\/]+|crc\\.ts|frame\\.ts|modem[\\\\/][^\\\\/]+))$",
       "action": {
         "type": "command",

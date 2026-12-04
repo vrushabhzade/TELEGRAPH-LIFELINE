@@ -6,9 +6,8 @@
  * DEDUP_WINDOW_SEC from when it was first heard. The log keeps the newest 50
  * entries on the device.
  */
-import type { Alert } from './frame.ts';
-import { DEDUP_WINDOW_SEC, type HeaderFields, type SpeedId } from './generated/protocol.ts';
-import { decodeLocation } from './location.ts';
+import { packHeaderBody, parse, type Alert } from './frame.ts';
+import { DEDUP_WINDOW_SEC, SPEED_IDS, type HeaderFields, type SpeedId } from './generated/protocol.ts';
 import { readJson, type KeyValueStore } from './storage.ts';
 
 export const LOG_KEY = 'tl.alerts.v1';
@@ -41,22 +40,52 @@ export function dedupKey(h: Pick<HeaderFields, 'messageId' | 'alertType' | 'head
   return `${h.messageId}:${h.alertType}:${h.headcount}:${h.location}`;
 }
 
-function isEntry(e: unknown): e is AlertEntry {
-  if (typeof e !== 'object' || e === null) return false;
+function restoreEntry(e: unknown): AlertEntry | null {
+  if (typeof e !== 'object' || e === null) return null;
   const x = e as Partial<AlertEntry>;
-  return (
-    typeof x.key === 'string' &&
-    typeof x.firstHeard === 'number' &&
-    typeof x.lastHeard === 'number' &&
-    typeof x.copiesHeard === 'number' &&
-    typeof x.minHop === 'number' &&
-    typeof x.header === 'object' &&
-    x.header !== null &&
-    typeof x.alert === 'object' &&
-    x.alert !== null &&
-    dedupKey(x.header) === x.key &&
-    decodeLocation(x.header.location) !== null
-  );
+  if (
+    typeof x.key !== 'string' ||
+    !Number.isFinite(x.firstHeard) ||
+    !Number.isFinite(x.lastHeard) ||
+    !Number.isInteger(x.copiesHeard) ||
+    (x.copiesHeard as number) < 1 ||
+    !Number.isInteger(x.minHop) ||
+    (x.minHop as number) < 0 ||
+    (x.minHop as number) > 255 ||
+    !SPEED_IDS.includes(x.speed as SpeedId) ||
+    (x.toneSnrDb !== null && !Number.isFinite(x.toneSnrDb)) ||
+    (x.own !== undefined && typeof x.own !== 'boolean') ||
+    typeof x.header !== 'object' ||
+    x.header === null ||
+    typeof x.alert !== 'object' ||
+    x.alert === null
+  ) {
+    return null;
+  }
+
+  try {
+    // Re-run semantic field validation and rebuild the canonical alert before
+    // rendering the persisted entry with a CRC OK badge. The CRC was checked
+    // on receipt; persisted data stores the validated header, not raw audio.
+    const result = parse(packHeaderBody(x.header as HeaderFields));
+    if (!result.ok || dedupKey(result.header) !== x.key) return null;
+    if (JSON.stringify(result.alert) !== JSON.stringify(x.alert)) return null;
+    if ((x.lastHeard as number) < (x.firstHeard as number)) return null;
+    return {
+      key: x.key,
+      alert: result.alert,
+      header: result.header,
+      firstHeard: x.firstHeard as number,
+      lastHeard: x.lastHeard as number,
+      copiesHeard: x.copiesHeard as number,
+      minHop: x.minHop as number,
+      speed: x.speed as SpeedId,
+      toneSnrDb: x.toneSnrDb as number | null,
+      ...(x.own === true ? { own: true } : {}),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export class AlertLog {
@@ -74,7 +103,9 @@ export class AlertLog {
     this.windowMs = opts.windowMs ?? DEDUP_WINDOW_SEC * 1000;
     this.maxEntries = opts.maxEntries ?? MAX_LOG_ENTRIES;
     const saved = readJson<unknown[]>(store, LOG_KEY);
-    if (Array.isArray(saved)) this.log = saved.filter(isEntry).slice(0, this.maxEntries);
+    if (Array.isArray(saved)) {
+      this.log = saved.map(restoreEntry).filter((e): e is AlertEntry => e !== null).slice(0, this.maxEntries);
+    }
     const cutoff = this.now() - this.windowMs;
     for (const e of this.log) if (e.firstHeard >= cutoff && !this.seen.has(e.key)) this.seen.set(e.key, e);
   }

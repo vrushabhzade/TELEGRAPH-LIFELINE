@@ -27,27 +27,32 @@ class WebStore implements KeyValueStore {
   private readonly fallback = new MemoryStore();
   constructor(private readonly storage: Storage) {}
   get(key: string): string | null {
+    if (!this.persistent) return this.fallback.get(key);
     try {
       return this.storage.getItem(key) ?? this.fallback.get(key);
     } catch {
+      this.persistent = false;
       return this.fallback.get(key);
     }
   }
   set(key: string, value: string): void {
     this.fallback.set(key, value);
+    if (!this.persistent) return;
     try {
       this.storage.setItem(key, value);
     } catch {
-      // Quota exceeded or storage disabled: keep working in memory.
+      // Quota exceeded or storage disabled: keep working in memory. Future
+      // reads must prefer this fallback instead of stale browser storage.
       this.persistent = false;
     }
   }
   remove(key: string): void {
     this.fallback.remove(key);
+    if (!this.persistent) return;
     try {
       this.storage.removeItem(key);
     } catch {
-      // ignore
+      this.persistent = false;
     }
   }
 }

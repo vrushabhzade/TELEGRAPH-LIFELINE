@@ -106,16 +106,15 @@ export class Radio {
     this.wantListen = true;
     this.needsResume = false;
     this.error = null;
-    const resuming = resumeAudio(); // synchronous start inside the gesture
-    setAudioSessionType('play-and-record');
     if (this.mode === 'transmitting') {
       this.emitStatus(); // will open after the transmission
       return;
     }
+    const resuming = resumeAudio(); // synchronous start inside the gesture
+    setAudioSessionType('play-and-record');
     try {
       await resuming;
       await this.openMic();
-      holdWakeLock();
     } catch (err) {
       this.wantListen = false;
       this.error = err instanceof MicError || err instanceof AudioBlockedError ? err.message : 'Could not start listening.';
@@ -127,7 +126,6 @@ export class Radio {
     this.wantListen = false;
     this.needsResume = false;
     this.closeMic();
-    releaseWakeLock();
     if (this.mode === 'listening') this.mode = 'idle';
     this.emitStatus();
   }
@@ -142,7 +140,6 @@ export class Radio {
     setAudioSessionType('playback');
     const ctx = await resuming;
 
-    const resumeAfter = this.wantListen;
     this.closeMic();
     this.mode = 'transmitting';
     this.error = null;
@@ -158,7 +155,7 @@ export class Radio {
       this.tx = null;
       await new Promise((r) => setTimeout(r, HALF_DUPLEX_TAIL_MS));
       this.mode = 'idle';
-      if (resumeAfter && this.wantListen) {
+      if (this.wantListen) {
         setAudioSessionType('play-and-record');
         try {
           await this.openMic();
@@ -176,13 +173,17 @@ export class Radio {
 
   private async openMic(): Promise<void> {
     const ctx = getAudioContext();
-    this.decoders = SPEED_IDS.map((speed) => new StreamDecoder({ sampleRate: ctx.sampleRate, speed }));
-    this.level = new LevelMeter(ctx.sampleRate);
-    this.mic = await startMic(ctx, (chunk) => this.onSamples(chunk));
-    this.processingLeftOn = this.mic.processingLeftOn;
+    const decoders = SPEED_IDS.map((speed) => new StreamDecoder({ sampleRate: ctx.sampleRate, speed }));
+    const level = new LevelMeter(ctx.sampleRate);
+    const mic = await startMic(ctx, (chunk) => this.onSamples(chunk));
+    this.decoders = decoders;
+    this.level = level;
+    this.mic = mic;
+    this.processingLeftOn = mic.processingLeftOn;
     this.mode = 'listening';
     this.needsResume = false;
     this.timer ??= setInterval(() => this.emitMetrics(), METRICS_INTERVAL_MS);
+    holdWakeLock();
   }
 
   private closeMic(): void {
@@ -190,6 +191,7 @@ export class Radio {
     this.mic = null;
     this.decoders = [];
     this.level = null;
+    releaseWakeLock();
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;

@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run gen:check && vitest run",
-    "test:roundtrip": "vitest run tests/sim",
+    "test:roundtrip": "vitest run tests/sim/roundtrip.test.ts tests/sim/drift.test.ts tests/sim/corrupted-crc.test.ts",
     "hook:protocol": "npm run gen:protocol && npm run test:roundtrip",
     "test:e2e": "playwright test",
     "gen:protocol": "tsx scripts/gen-protocol.ts",

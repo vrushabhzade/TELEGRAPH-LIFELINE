@@ -64,7 +64,8 @@ Typed coordinates are rounded to a 0.01° grid (about 1 km) before sending. The 
 
 The service worker needs a valid HTTPS certificate on phones; self-signed development certificates prevent offline mode.
 
-- **Static HTTPS host (recommended):** run `npm run build` and publish `dist/` to any static host (GitHub Pages, Netlify, Cloudflare Pages). The build uses relative paths, so it works from a sub-path such as `https://user.github.io/telegraph-lifeline/`.
+- **GitHub Pages:** in the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. `.github/workflows/deploy-pages.yml` then builds and verifies the PWA on every push to `main`, and publishes `dist/` at `https://vrushabhzade.github.io/TELEGRAPH-LIFELINE/`.
+- **Other static HTTPS hosts:** run `npm run build` and publish `dist/`. The build uses relative paths, so it works from a sub-path.
 - **Android over USB:** run `npm run build && npm run preview`, then `adb reverse tcp:4173 tcp:4173`, and open `http://localhost:4173` in Chrome on the phone. `localhost` counts as a secure context.
 
 ## Development
@@ -75,7 +76,7 @@ Requires Node 20 or later.
 npm install
 npm run dev            # local dev server
 npm test               # gen:check + all unit and simulation tests
-npm run test:roundtrip # round-trip, drift, corrupted-CRC, false-accept tests only
+npm run test:roundtrip # required SNR round trips, drift, and corrupted-CRC tests only
 npm run build          # type check, build, verify the precache manifest
 npx playwright install chromium && npx playwright test   # offline + fake-microphone E2E
 ```

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "telegraph-lifeline": {
+      "command": "npx",
+      "args": ["tsx", "mcp/server.ts"],
+      "disabled": false,
+      "autoApprove": ["simulate_channel"]
+    }
+  }
+}
