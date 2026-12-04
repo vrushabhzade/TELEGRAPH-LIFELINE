@@ -2,61 +2,61 @@
 
 Task groups 1–7 map one-to-one to MVP items 1–7, in the order given. Group 8 is the MCP server, group 9 is the Definition of Done, and group 10 holds stretch goals (optional, marked `*`). Each group ends with its tests passing before the next group starts.
 
-- [ ] 1. Protocol specification and code generation (MVP 1)
-  - [ ] 1.1 Scaffold the project and add steering files
+- [x] 1. Protocol specification and code generation (MVP 1)
+  - [x] 1.1 Scaffold the project and add steering files
     - Create a Vite + TypeScript (strict) project with Vitest (Node environment for `src/core` and `src/sim`), ESLint, and npm scripts: `dev`, `build`, `preview`, `test`, `test:roundtrip`, `gen:protocol`, `gen:check`, `mcp`
     - Create `.kiro/steering/offline-first.md`, `tiny-payload.md`, and `reliability-over-speed.md` with the rules listed in the design, set to always included
     - Add `.gitignore` and initialize git
     - _Requirements: 9.1_
-  - [ ] 1.2 Write protocol.md
+  - [x] 1.2 Write protocol.md
     - Transcribe the "Protocol v1" section of the design: frame table, header table, alert types, headcount, location variants, place list 1, validation rules, versioning rule, retransmit/dedup/relay constants, CRC parameters with check value 0x29B1
     - Add the machine-readable JSON block between `<!-- protocol-spec:begin -->` and `<!-- protocol-spec:end -->`
     - Include both worked examples with exact body hex (`0143000100025A0056C6`, `0180A7FB3478C301E343`)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.13_
-  - [ ] 1.3 Implement the protocol code generator
+  - [x] 1.3 Implement the protocol code generator
     - `scripts/gen-protocol.ts`: extract exactly one block, validate rules R-BODY-SIZE, R-BYTE-ALIGN, R-TONE-RANGE, R-ENUM-UNIQUE, R-TONE-ORTHOGONAL, and print the rule ID on failure with a non-zero exit
     - Emit `src/core/generated/protocol.ts` with banner, source hash, constants, AlertType enum and labels, field table, `packHeader`/`unpackHeader`, CRC parameters and table, place lists, example fixtures; deterministic formatting
     - Implement `gen:check` (regenerate in memory, diff against the committed file)
     - _Requirements: 1.9, 1.10, 1.11_
-  - [ ] 1.4 Implement CRC, bits, location, and frame modules
+  - [x] 1.4 Implement CRC, bits, location, and frame modules
     - `crc.ts` (table-driven, parameters from generated module), `bits.ts` (MSB-first), `location.ts` (place/grid encode and decode, 0.01° rounding, longitude wrap, bounds), `frame.ts` (`pack(fields)` returns 10 body bytes; `parse(bytes)` returns `ok` or a rejection reason `crc` / `version` / `field`)
     - _Requirements: 1.3, 1.5, 1.12, 3.9, 3.10, 3.11_
-  - [ ] 1.5 Protocol tests
+  - [x] 1.5 Protocol tests
     - CRC check value 0x29B1; both worked examples pack and parse exactly; every single-bit flip of both example bodies (80 bits each) is rejected; reserved alert types, non-zero reserved location bits, latIndex above 18000, and version ≠ 1 are rejected with the right reason
     - Location rounding: (12.3456, −45.6789) → (12.35, −45.68); lat 90 → index 18000; lon 180 wraps to −180; out-of-range input throws
     - Generator: `gen:check` passes; each rule violation fixture fails with its rule ID; a literal-grep test fails on protocol constants outside `src/core/generated/`
     - _Requirements: 1.10, 1.11, 1.12, 10.4, 10.8_
 
-- [ ] 2. Encoder: BFSK over Web Audio (MVP 2)
-  - [ ] 2.1 Implement the pure encoder
+- [x] 2. Encoder: BFSK over Web Audio (MVP 2)
+  - [x] 2.1 Implement the pure encoder
     - `modem/encoder.ts`: `encode(bits, { sampleRate, symbolMs, amplitude })` with fractional symbol boundaries, a continuous phase accumulator, and 5 ms raised-cosine fades inside the first and last symbols
     - `renderTransmission(body, opts)`: preamble + sync + body per copy, 3 copies, 10-symbol silent gaps; default speed Slow, default amplitude 0.5, clamp to ≤ 1.0
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 5.1_
-  - [ ] 2.2 Implement the Web Audio player
+  - [x] 2.2 Implement the Web Audio player
     - `audio/player.ts`: create or resume the AudioContext inside the click handler, set `navigator.audioSession.type = "playback"` where available, build an AudioBuffer at `ctx.sampleRate`, play one AudioBufferSourceNode, report progress per copy, cancel with `stop()`
     - Show "Audio is blocked. Tap Send again." if the context will not start
     - _Requirements: 2.8, 2.9, 2.10, 5.2, 5.3_
-  - [ ] 2.3 Encoder tests
+  - [x] 2.3 Encoder tests
     - Identical output for identical input; per-symbol Goertzel shows the correct tone at least 30 dB above the other; bounded sample-to-sample difference at symbol boundaries (no phase jump); peak ≤ amplitude; exact sample counts at 44.1 kHz and 48 kHz for both profiles; total transmission length matches 8.9 s (Slow) and 17.8 s (Slower) within one sample per symbol
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7_
 
 - [ ] 3. Decoder: microphone, Goertzel, sync, CRC (MVP 3)
-  - [ ] 3.1 Implement the Goertzel filter and the 8-offset filter bank
+  - [x] 3.1 Implement the Goertzel filter and the 8-offset filter bank
     - `modem/goertzel.ts`; a bank that starts a window every S/8 samples (fractional accumulation) and evaluates mark, space, and two probe filters (1680 Hz, 2720 Hz) per window, emitting soft value `d` per offset
     - _Requirements: 3.3, 3.4_
-  - [ ] 3.2 Implement sync search and frame readers
+  - [x] 3.2 Implement sync search and frame readers
     - 24-bit pattern match with at most 1 error per offset; candidate group spanning one symbol that picks the highest soft correlation; up to 4 concurrent readers per profile; drop candidates inside a successfully decoded frame's span
     - _Requirements: 3.5, 3.6_
-  - [ ] 3.3 Implement early-late timing tracking
-    - Averages of `|d_{k±1}| − |d_k|` on bit transitions (α = 0.25, threshold 0.05), one-offset moves with carry across symbols; `tracking` option (default true)
+  - [x] 3.3 Implement zero-crossing timing tracking
+    - Straddle-window timing error on bit transitions (α = 0.3, move at ±0.5 window), seeded from the sync pattern; `tracking` option (default true). See design.md
     - _Requirements: 3.7_
-  - [ ] 3.4 Wire `StreamDecoder` to frame parsing, with counters and metrics
+  - [x] 3.4 Wire `StreamDecoder` to frame parsing, with counters and metrics
     - Pass 10 bytes from each reader to `frame.parse`; emit valid alerts and rejection counts by reason; emit level, clipping, and tone SNR metrics at least 5 times per second; run one instance per profile
     - _Requirements: 3.8, 3.9, 3.10, 3.11, 6.1, 6.3, 6.5_
-  - [ ] 3.5 Implement the channel simulator
+  - [x] 3.5 Implement the channel simulator
     - `sim/prng.ts` (seeded PRNG, Box-Muller); `sim/channel.ts` (clock offset, band limit, echo, soft clip, noise scaled to signal RMS, 0.5 s padding) exactly as specified in the design; `sim/simulate.ts` (`simulateChannel` with oracle-timing BER over 96 bits, chunked 2048-sample decoding)
     - _Requirements: 8.3, 8.5, 8.6, 8.7_
-  - [ ] 3.6 Round-trip, drift, corrupted-CRC, and false-accept tests (`npm run test:roundtrip`)
+  - [x] 3.6 Round-trip, drift, corrupted-CRC, and false-accept tests (`npm run test:roundtrip`)
     - Round trip: both profiles × {+20, +10, 0, −10} dB × 20 seeds at 48 kHz, plus 0 dB at 44.1 kHz; all must decode the exact header
     - Report table (not asserted): success rate and BER at −15 and −20 dB
     - Distortion 0.5 and 1.0 at +10 dB pass
@@ -64,7 +64,7 @@ Task groups 1–7 map one-to-one to MVP items 1–7, in the order given. Group 8
     - Audio frame with a deliberately wrong CRC: no alert, `rejected.crc === 1`
     - 60 s of noise only: zero alerts; frame at −30 dB: zero wrong alerts
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.9_
-  - [ ] 3.7 Create the Kiro round-trip hook
+  - [x] 3.7 Create the Kiro round-trip hook
     - `.kiro/hooks/protocol-roundtrip.kiro.hook`: trigger on edits to `protocol.md`, `src/core/generated/**`, `src/core/crc.ts`, `src/core/frame.ts`, `src/core/modem/**`; action runs `npm run gen:protocol` then `npm run test:roundtrip` and reports failing cases without editing tests
     - Confirm it fires by touching `protocol.md`
     - _Requirements: 9.2, 9.3_
@@ -72,65 +72,65 @@ Task groups 1–7 map one-to-one to MVP items 1–7, in the order given. Group 8
     - `audio/capture.worklet.ts` (2048-sample batches, transferable buffers); `audio/mic.ts` with the exact constraints (all three set to false, `channelCount: 1`), a `getSettings()` check and warning, secure-context and permission-denied messages, and a Wake Lock while listening
     - Listen screen: Start/Stop listening, a list of valid alerts with a "CRC OK" badge, rejected count
     - Half-duplex: release the mic during transmission, re-acquire 300 ms after playback ends, show "Resume listening" on failure
-    - Measure decoder CPU on one phone and note it in `docs/field-test.md`
+    - Measure decoder CPU on one phone and note it in `docs/field-test.md` (PENDING: needs a phone; everything else in 3.8 is done)
     - _Requirements: 3.1, 3.2, 3.12, 3.13, 3.14, 3.15_
 
-- [ ] 4. Compose screen (MVP 4)
-  - [ ] 4.1 Build the Send screen
+- [x] 4. Compose screen (MVP 4)
+  - [x] 4.1 Build the Send screen
     - Five preset buttons; location chooser (None / Place list from generated module / Coordinates with live 0.01° rounding preview and inline validation); headcount stepper 0–31 labeled "Not specified" and "31+"; Send disabled until a type is chosen and inputs are valid; estimated time display; no free-text field
     - Accessible labels, keyboard operation, 44 × 44 px minimum targets, `aria-live` status
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.9, 4.10_
-  - [ ] 4.2 Implement message ID allocation
+  - [x] 4.2 Implement message ID allocation
     - `msgid.ts`: `crypto.getRandomValues`, avoid the last 16 sent IDs stored in `tl.sent.v1`, record sent dedup keys
     - _Requirements: 4.8_
-  - [ ] 4.3 Compose tests
+  - [x] 4.3 Compose tests
     - Coordinate validation and rounding cases; Send disabled states; message ID never repeats within 16 draws (with stubbed randomness that forces collisions); a test that the payload builder accepts only enumerated and bounded fields
     - _Requirements: 4.3, 4.4, 4.6, 4.8, 4.9_
 
-- [ ] 5. Retransmission and deduplication (MVP 5)
-  - [ ] 5.1 Implement transmission progress and Cancel in the UI
+- [x] 5. Retransmission and deduplication (MVP 5)
+  - [x] 5.1 Implement transmission progress and Cancel in the UI
     - "Copy n of 3" and a progress bar from the player; Cancel stops output within 100 ms
     - _Requirements: 5.1, 5.2, 5.3_
-  - [ ] 5.2 Implement dedup and the persistent alert log
+  - [x] 5.2 Implement dedup and the persistent alert log
     - `dedup.ts` with an injected clock, a key that excludes hop count, a 600 s window from first heard, copies-heard, last-heard, and minimum-hop updates
     - Persist the last 50 entries in `tl.alerts.v1`; seed the dedup map from entries inside the window on load; fall back to memory if storage fails
     - Listen log shows copies heard, time, and hop count ("direct" for 0)
     - _Requirements: 5.4, 5.5, 5.6, 5.7_
-  - [ ] 5.3 Duplicate-ID tests
+  - [x] 5.3 Duplicate-ID tests
     - Three copies give one entry with `copiesHeard === 3`; same ID with different content gives two entries; hop + 1 copy updates the entry and keeps the minimum hop; same key after 601 s creates a new entry; a reload inside the window still dedups
     - A three-copy transmission through `simulateChannel` at +10 dB gives exactly one entry
     - _Requirements: 10.5_
 
 - [ ] 6. Signal-quality meter and speed selector (MVP 6)
-  - [ ] 6.1 Build the meter
+  - [x] 6.1 Build the meter
     - Level in dBFS, clipping warning, tone SNR with "No signal" below 6 dB, Good/Fair/Poor labels (≥ 15, 12–15, < 12 dB) that never depend on level, a "Receiving" indicator, and valid and rejected counters by reason
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.8_
-  - [ ] 6.2 Build the speed selector
+  - [x] 6.2 Build the speed selector
     - Slow (default) and Slower on the Send screen, stored on the device, applied to transmissions; the receiver always decodes both profiles
     - _Requirements: 6.6, 6.7, 3.8_
   - [ ] 6.3 Meter tests and calibration
     - Unit tests: label thresholds, "No signal" behavior, clipping detection on synthetic clipped input, label unaffected by gain changes alone
-    - Calibrate the thresholds with two real phones at 0.5 m and 1 m and record the results in `docs/field-test.md`; update the design if they change
+    - Unit tests done. PENDING: calibrate the thresholds with two real phones at 0.5 m and 1 m and record the results in `docs/field-test.md`; update the design if they change
     - _Requirements: 6.2, 6.3, 6.8_
 
-- [ ] 7. Offline operation and README (MVP 7)
-  - [ ] 7.1 Configure the PWA
+- [x] 7. Offline operation and README (MVP 7)
+  - [x] 7.1 Configure the PWA
     - vite-plugin-pwa (`generateSW`, `registerType: "prompt"`), manifest and icons, worklet imported via `?worker&url`, a build check that the worklet is in the precache manifest, a "Ready offline" indicator, and an update banner suppressed while transmitting or listening
     - _Requirements: 7.1, 7.2, 7.4, 7.5, 7.6_
-  - [ ] 7.2 E2E tests (Playwright, Chromium)
+  - [x] 7.2 E2E tests (Playwright, Chromium)
     - Offline: load, wait for the service worker, go offline, reload, and check that the Send and Listen screens work and no request leaves the origin
     - Fake microphone: generate a WAV with `simulateChannel` and run with `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`; the alert appears in the log
     - _Requirements: 7.1, 7.3_
-  - [ ] 7.3 Write the README
+  - [x] 7.3 Write the README
     - Realistic targets table, reliability-over-speed explanation with three copies, few-meter range, explicit "not expected to work in loud environments", "does not replace emergency services", no encryption or authentication, non-goals, HTTPS/localhost and user-gesture requirements, first load must be online, phone setup (static HTTPS host or `adb reverse`), iOS silent-switch note, how to run tests and the MCP server
     - _Requirements: 7.7, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-- [ ] 8. MCP server with simulate_channel
-  - [ ] 8.1 Implement the server
+- [x] 8. MCP server with simulate_channel
+  - [x] 8.1 Implement the server
     - `mcp/server.ts` on stdio with `@modelcontextprotocol/sdk`; zod schema for payload (fields or 16-character hex), noise_level, distortion, speed, drift_ppm, seed, sample_rate; calls `simulateChannel`; returns the output shape from the design; validation errors name the field and range
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.8, 8.9_
   - [ ] 8.2 Register the server and test it
-    - Add the server to the workspace `.kiro/settings/mcp.json`
+    - PENDING: add the server to the workspace `.kiro/settings/mcp.json` (entry ready in `mcp/mcp.example.json`; the agent is not permitted to write .kiro/settings). Tests done
     - Tests: an in-process client call returns `success: true` at noise_level 0.1; identical results for repeated calls with the same seed; malformed inputs return errors
     - _Requirements: 8.7, 8.8_
 

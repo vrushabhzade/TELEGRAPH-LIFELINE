@@ -300,7 +300,7 @@ Every `S/8` samples (fractional, accumulated as a float), the decoder starts a w
 
 The probe frequencies are integer multiples of 40 Hz and 20 Hz, so they are orthogonal to the tones over aligned windows. They are receiver details, not protocol constants.
 
-When a window completes, the decoder emits a soft value `d = (E1 − E0) / (E1 + E0 + ε)` in [−1, 1] and a hard bit `d > 0`. It does this for each of the 8 offsets, giving 8 interleaved symbol streams.
+When a window completes, the decoder emits a soft value `d = (A1 − A0) / (A1 + A0 + ε)` in [−1, 1], where `A = √E` is the Goertzel magnitude, and a hard bit `d > 0`. Magnitudes, not energies, are used because `d` then falls linearly with timing misalignment, which the timing tracker relies on. It does this for each of the 8 offsets, giving 8 interleaved symbol streams.
 
 ### Sync search
 
@@ -308,7 +308,7 @@ Each offset stream keeps a 24-bit shift register. The pattern is the last 8 prea
 
 ### Frame reader and timing tracking
 
-A reader collects 80 symbols (header plus CRC) from its offset. It is fed the soft values from offsets `k−1`, `k`, and `k+1`. On each symbol whose hard bit differs from the previous one, which is where timing error shows, it updates exponential averages (α = 0.25) of `|d_{k+1}| − |d_k|` and `|d_{k−1}| − |d_k|`. When one average exceeds 0.05 and is larger than the other, the reader moves one offset in that direction and resets both averages. The step is S/8, so the residual alignment error is at most S/16.
+A reader collects 80 symbols (header plus CRC) from its offset. Timing is tracked with a zero-crossing (Gardner-style) detector. At each bit transition, the window centered half a symbol before the current symbol straddles the boundary. With correct timing its soft value is 0. If the reader's windows are late, it leans toward the new bit, and if early, toward the old bit. So `d_mid × sign(new bit) × 4` estimates the timing error in windows (S/8 each). An exponential average (α = 0.3) of this estimate moves the reader one window earlier or later when it passes ±0.5, carrying the remainder. The estimate is seeded from the transitions in the sync pattern, and the residual alignment error is at most S/16. An earlier draft compared `|d|` at adjacent offsets, which carries no direction information on a transition, so it was replaced.
 
 Without tracking, a 1% clock offset accumulates about 0.8 symbol of error over the 80 header and CRC symbols, and the final bits fail. A 0.5% offset accumulates about 0.4 symbol, which leaves little margin once noise is added. With tracking, timing is corrected at each bit transition. Long runs of identical bits give no timing information but also cause no error, because |d| is flat in the middle of a run.
 
@@ -426,7 +426,7 @@ Steps are applied in this order, deterministically from `seed`:
 
 ### MCP tool
 
-Server: `mcp/server.ts`, stdio transport, started with `npm run mcp`. Workspace registration goes in `.kiro/settings/mcp.json` (task 8).
+Server: `mcp/server.ts`, stdio transport, started with `npm run mcp`. Workspace registration goes in `.kiro/settings/mcp.json`. A ready-to-copy entry is in `mcp/mcp.example.json`. When `message_id` is omitted it defaults to 0, and `hop_count` defaults to 0.
 
 Input schema:
 
@@ -484,10 +484,10 @@ Output:
 - Do not weaken a test threshold to make a change pass.
 - Do not claim performance in loud environments in UI text or documentation.
 
-### `.kiro/hooks/protocol-roundtrip.kiro.hook`
+### `.kiro/hooks/protocol-roundtrip.json`
 
-- Trigger: file edited, with patterns `protocol.md`, `src/core/generated/**`, `src/core/crc.ts`, `src/core/frame.ts`, `src/core/modem/**`.
-- Action: run `npm run gen:protocol` then `npm run test:roundtrip`, and report any failing profile, SNR, seed, or drift case. The hook must not edit tests to make them pass.
+- Trigger: `PostFileSave`, with a path regex matching `protocol.md`, `src/core/generated/*`, `src/core/crc.ts`, `src/core/frame.ts`, and `src/core/modem/*`.
+- Action: the command `npm run hook:protocol`, which runs `npm run gen:protocol` then `npm run test:roundtrip`. A non-zero exit reports the failing profile, SNR, seed, or drift case. The hook description says to fix the code, not the test thresholds.
 
 ## Error Handling
 
