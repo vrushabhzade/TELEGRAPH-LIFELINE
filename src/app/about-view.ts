@@ -1,6 +1,8 @@
 import { PROTOCOL_VERSION, SPEEDS, SPEED_IDS, FRAME_SYMBOLS } from '../core/generated/protocol.ts';
 import { estimateSeconds } from '../core/compose.ts';
-import { h } from './dom.ts';
+import { h, replaceChildren } from './dom.ts';
+import { CircleCheck, Timer, icon } from './icons.ts';
+import { speedDisplayName } from './labels.ts';
 
 export interface AboutView {
   el: HTMLElement;
@@ -8,11 +10,16 @@ export interface AboutView {
 }
 
 export function createAboutView(): AboutView {
-  const offline = h('p', { class: 'offline-status', id: 'offline-status', 'aria-live': 'polite' }, 'Preparing offline use…');
+  const offline = h(
+    'p',
+    { class: 'offline-status', id: 'offline-status', 'aria-live': 'polite' },
+    icon(Timer, { size: 20 }),
+    'Preparing offline use…',
+  );
   const rows = SPEED_IDS.map((id) => {
     const s = SPEEDS[id];
     const perCopy = (FRAME_SYMBOLS * s.symbolMs) / 1000;
-    return h('tr', {}, h('td', {}, s.label), h('td', {}, `${1000 / s.symbolMs} bit/s`), h('td', {}, `${perCopy.toFixed(1)} s`), h('td', {}, `${estimateSeconds(id).toFixed(1)} s`));
+    return h('tr', {}, h('td', {}, speedDisplayName(id)), h('td', {}, `${1000 / s.symbolMs} bit/s`), h('td', {}, `${perCopy.toFixed(1)} s`), h('td', {}, `${estimateSeconds(id).toFixed(1)} s`));
   });
 
   const el = h(
@@ -44,7 +51,7 @@ export function createAboutView(): AboutView {
       {},
       h('li', {}, 'Turn the sender’s media volume up. On iPhone, also check the silent switch.'),
       h('li', {}, 'Keep the receiving phone’s screen on and the app in front.'),
-      h('li', {}, 'If the signal reads Poor, move closer or switch to Slower.'),
+      h('li', {}, `If the signal reads Poor, move closer or switch to ${speedDisplayName('slower')}.`),
     ),
     h('p', { class: 'hint' }, `Protocol version ${PROTOCOL_VERSION} · app ${__APP_VERSION__}`),
   );
@@ -52,7 +59,12 @@ export function createAboutView(): AboutView {
   return {
     el,
     setOffline(ready: boolean) {
-      offline.textContent = ready ? '✓ Ready offline. You can use this app in airplane mode.' : 'Preparing offline use… keep this page open while online.';
+      // Rebuild children (not textContent) so the decorative icon survives.
+      replaceChildren(
+        offline,
+        icon(ready ? CircleCheck : Timer, { size: 20 }),
+        ready ? 'Ready offline. You can use this app in airplane mode.' : 'Preparing offline use… keep this page open while online.',
+      );
       offline.classList.toggle('ready', ready);
     },
   };

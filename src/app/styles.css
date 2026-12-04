@@ -1,36 +1,84 @@
+/* Telegraph Lifeline stylesheet.
+   Order: tokens, base, layout, controls, Send view, Listen view, About view,
+   app shell, states, media queries.
+   Rules: every margin, padding, and gap uses a spacing token or 0 (Req 10.4).
+   Buttons, chips, inputs, and cards use --radius or --radius-sm (Req 10.5).
+   System fonts only, and no external or remote assets (offline-first). */
+
+/* ===== Tokens ===== */
 :root {
   color-scheme: dark;
-  --bg: #111;
-  --panel: #1c1c1c;
-  --line: #3a3a3a;
-  --text: #f4f4f4;
-  --muted: #b8b8b8;
-  --accent: #ffb020;
-  --good: #46d17a;
-  --fair: #ffd23f;
-  --poor: #ff6b5b;
-  --focus: #6cb8ff;
-  --radius: 12px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* spacing: multiples of 4 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  /* radius 12–16 */
+  --radius: 14px;
+  --radius-sm: 12px;
+  /* color: measured WCAG ratios as bg / surface / surface-2 */
+  --bg: #0f0f10;
+  --surface: #1a1a1d;
+  --surface-2: #242428;
+  --text: #f5f5f7; /* 17.60 / 15.95 / 14.20 */
+  --muted: #b9b9c0; /* 9.82 / 8.90 / 7.93 */
+  --sev-critical: #ff7a6e; /* 7.54 / 6.83 / 6.08 */
+  --sev-caution: #ffb020; /* 10.48 / 9.49 / 8.46 */
+  --sev-safe: #4ade80; /* 10.99 / 9.96 / 8.87 */
+  --selected: #f5f5f7; /* fill for selected non-severity options: 17.60 / 15.95 / 14.20 */
+  --ink: #111; /* text and check icon on fills: critical 7.43, caution 10.33, safe 10.84, selected 17.34 */
+  --control-border: #8a8a93; /* 5.60 / 5.07 / 4.52, ≥3:1 for WCAG 1.4.11 */
+  --focus: #7cc4ff; /* 10.22 / 9.26 / 8.25; only 1.03–1.72 on fills, so the ring never touches a fill */
+  --disabled-bg: #3a3a40;
+  --disabled-text: #d4d4d8; /* text on disabled-bg 7.64 */
+  --accent: #ffb020; /* Send button fill, ink on it 10.33 */
+  --good: #46d17a; /* 9.73 / 8.82 / 7.85 */
+  --fair: #ffd23f; /* 13.27 / 12.02 / 10.71 */
+  --poor: #ff6b5b; /* error text: 6.85 / 6.21 / 5.53 */
+  /* live sticky-bar heights, written by main.ts (--tabbar-h) and send-view.ts (--sendbar-h) */
+  --tabbar-h: 0px;
+  --sendbar-h: 0px;
   font-size: 17px;
   line-height: 1.45;
   background: var(--bg);
   color: var(--text);
 }
 
-* {
+/* Severity color per alert type, shared by alert-type buttons and log entries (Req 3.1–3.5). */
+.sev-critical {
+  --sev: var(--sev-critical);
+}
+
+.sev-caution {
+  --sev: var(--sev-caution);
+}
+
+.sev-safe {
+  --sev: var(--sev-safe);
+}
+
+/* ===== Base ===== */
+
+/* html is the scroll container under both sticky bars. Focus Not Obscured
+   (WCAG 2.4.11, Req 2.8): focused controls scroll clear of the Tab_Bar and the
+   Send_Bar. --sendbar-h excludes the safe-area inset, so it is added here. */
+html {
+  scroll-padding-top: var(--tabbar-h);
+  scroll-padding-bottom: calc(var(--sendbar-h) + env(safe-area-inset-bottom));
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-
-#app {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 0 14px 40px;
 }
 
 [hidden] {
@@ -46,17 +94,11 @@ body {
   white-space: nowrap;
 }
 
+/* The ring sits 2 px outside the control, over the page background (8.25–10.22:1).
+   Never remove the outline and never use an offset below 2 px (Req 12.2, 12.4). */
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-}
-
-.app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 0 8px;
 }
 
 h1 {
@@ -66,62 +108,20 @@ h1 {
 
 h2 {
   font-size: 1.05rem;
-  margin: 22px 0 8px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 
-.offline-badge {
-  font-size: 0.8rem;
-  border: 1px solid var(--good);
-  color: var(--good);
-  border-radius: 999px;
-  padding: 2px 10px;
+p {
+  margin: var(--space-3) 0;
 }
 
-.update-banner {
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-  margin-bottom: 8px;
+ul {
+  margin: var(--space-3) 0;
+  padding: 0 0 0 var(--space-6);
 }
 
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  padding: 6px 0 10px;
-  z-index: 1;
-}
-
-.tabs button {
-  min-height: 48px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-}
-
-.tabs button[aria-selected='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #111;
-}
-
-fieldset {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  margin: 0 0 14px;
-  padding: 10px 12px 12px;
-}
-
-legend {
-  font-weight: 700;
-  padding: 0 6px;
+li + li {
+  margin-top: var(--space-1);
 }
 
 button,
@@ -131,21 +131,249 @@ input {
   color: inherit;
 }
 
+button,
+.seg,
+.place-option {
+  cursor: pointer;
+}
+
+/* 48 × 48 px minimum for every interactive element (Req 12.3). Visually hidden
+   radios are measured by their label box (.seg span below). */
+button,
+select,
+a,
+summary,
+input:not([type='radio']):not([type='checkbox']) {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+svg {
+  flex: none;
+}
+
+/* ===== Layout ===== */
+
+/* Content column: full width on phones, capped on tablets and desktops (Req 2.2).
+   No ancestor of the Send_Bar sets overflow, so position: sticky works against html. */
+#app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-8);
+}
+
+main,
+.view {
+  min-width: 0;
+}
+
+/* Form groups are decorative cards; min-width: 0 stops min-content overflow at 360 px. */
+fieldset {
+  min-width: 0;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3) var(--space-4);
+}
+
+legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+
+.legend-icon {
+  vertical-align: -4px;
+  margin-right: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+/* ===== Controls ===== */
+
+/* Text inputs */
+select,
+input[type='text'],
+input[type='number'] {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--poor);
+}
+
+/* Primary action: Send, Start listening */
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.primary {
+  background: var(--accent);
+  border: 3px solid var(--accent);
+  color: var(--ink);
+}
+
+.secondary {
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  color: var(--text);
+}
+
+/* Text-style buttons: Reload, Clear log */
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: var(--space-1) 0 0;
+}
+
+.field-error,
+.error {
+  color: var(--poor);
+  font-size: 0.9rem;
+  margin: var(--space-1) 0 0;
+}
+
+/* Empty status and error elements stay in the DOM (live regions) but take no space. */
+.hint:empty,
+.field-error:empty,
+.message:empty {
+  margin: 0;
+}
+
+.warning {
+  color: var(--fair);
+  margin: var(--space-2) 0 0;
+}
+
+.message {
+  margin: var(--space-2) 0 0;
+}
+
+/* Check icon: always in the DOM, shown only on the selected option (Req 4.2, 4.3).
+   visibility keeps its slot, so selecting an option does not shift the layout. */
+.check {
+  visibility: hidden;
+}
+
+.preset[aria-pressed='true'] .check,
+.chip[aria-pressed='true'] .check,
+.seg input:checked + span .check {
+  visibility: visible;
+}
+
+/* Segmented radios (Location_Mode, Speed_Option): the native radio is visually
+   hidden over its label box, which is the 48 px target and carries the ring. */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.seg {
+  flex: 1 1 auto;
+  position: relative;
+  display: flex;
+}
+
+.seg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.seg span {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  min-width: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+
+.seg input:checked + span {
+  border: 3px solid var(--selected);
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.seg input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ===== Send view ===== */
+
+/* Alert types: icon above the label, check in the top-right corner. Unselected:
+   surface fill, 1 px border, severity icon and an inset left stripe (not a border,
+   so the border stays 1 px). Selected: severity fill and 3 px border, ink text. */
 .presets {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
 .preset {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 64px;
-  padding: 10px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 88px;
+  padding: var(--space-3) var(--space-8) var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  border: 2px solid var(--line);
-  background: var(--panel);
+  background: var(--surface);
+  box-shadow: inset 6px 0 0 var(--sev);
+  color: var(--text);
   text-align: left;
   font-weight: 600;
 }
@@ -154,201 +382,320 @@ input {
   grid-column: span 2;
 }
 
-.preset[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: #3a2a05;
-}
-
 .preset-icon {
-  font-size: 1.6rem;
+  display: inline-flex;
+  color: var(--sev);
 }
 
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.preset-icon svg {
+  width: 28px;
+  height: 28px;
 }
 
-.seg {
-  flex: 1 1 auto;
+.preset .check {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.preset[aria-pressed='true'] {
+  border: 3px solid var(--sev);
+  background: var(--sev);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.preset[aria-pressed='true'] .preset-icon {
+  color: var(--ink);
+}
+
+/* Location: place combobox (task 9.1, src/app/place-combobox.ts) */
+.place-combobox-input {
   position: relative;
 }
 
-.seg input {
+.place-combobox-input .place-search-icon {
   position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
 }
 
-.seg span {
+.place-combobox-input input {
+  padding-left: calc(var(--space-8) + var(--space-3));
+}
+
+/* In-flow listbox under the field. Its padding and gap leave room for the
+   2 px-offset ring on the active option. */
+.place-listbox {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.place-option {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-2);
   min-height: 48px;
-  padding: 6px 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  text-align: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
 }
 
-.seg input:checked + span {
-  border-color: var(--accent);
-  background: #3a2a05;
+.place-check {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
 }
 
-.seg input:focus-visible + span {
+.place-option-action {
+  color: var(--focus);
+  font-weight: 600;
+}
+
+/* Virtual focus (aria-activedescendant): same ring as :focus-visible, outside the box. */
+.place-option.is-active {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 10px;
+.place-option[aria-selected='true'] {
+  border: 3px solid var(--selected);
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 600;
 }
 
+/* Location: Coordinates_Panel */
 .coords {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-3);
 }
 
-.coords .hint {
-  grid-column: span 2;
+#use-gps {
+  margin-top: var(--space-3);
 }
 
-select,
-input[type='text'],
-input[type='number'] {
-  min-height: 48px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: #0b0b0b;
-  width: 100%;
-}
-
-input[aria-invalid='true'] {
-  border-color: var(--poor);
-}
-
+/* Headcount: stepper and quick chips */
 .stepper {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
-  gap: 8px;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  gap: var(--space-2);
   align-items: center;
+  margin-top: var(--space-2);
 }
 
 .stepper input {
+  min-height: 56px;
   text-align: center;
   font-size: 1.3rem;
+  font-weight: 700;
 }
 
 .step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 56px;
+  min-width: 56px;
+  padding: 0;
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  font-size: 1.6rem;
+  background: var(--surface);
+  color: var(--text);
 }
 
-.primary,
-.secondary {
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Grow from content width (never shrink below it), so labels never overflow. */
+.chip {
+  flex: 1 0 auto;
+  min-width: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chip[aria-pressed='true'] {
+  border: 3px solid var(--selected);
+  background: var(--selected);
+  color: var(--ink);
+}
+
+/* Speed: name over the bit rate and estimate, check on the right */
+.speed-option {
+  flex: 1 1 240px;
+}
+
+.speed-option span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
+  align-items: center;
+  gap: 0 var(--space-2);
+  text-align: left;
+}
+
+.speed-name {
+  grid-column: 1;
+}
+
+.speed-secondary {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.speed-option .check {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.seg input:checked + span .speed-secondary {
+  color: var(--ink);
+}
+
+/* Message_Preview card, directly above the Send_Bar (Req 5.1) */
+.preview-card {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.preview-text {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+/* Send_Bar: last child of #view-send, sticky to the viewport bottom with an opaque
+   background. At full scroll it rests in normal flow and covers no control
+   (Req 2.1, 2.7). The bottom padding includes the safe-area inset; send-view.ts
+   subtracts that inset when it writes --sendbar-h. */
+.send-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--surface-2);
+  background: var(--bg);
+}
+
+#send {
   width: 100%;
   min-height: 56px;
-  border-radius: var(--radius);
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.primary {
-  background: var(--accent);
-  color: #111;
-  border: 0;
-}
-
-.primary:disabled {
-  background: #4a4a4a;
-  color: #cfcfcf;
-}
-
-.secondary {
-  background: transparent;
-  border: 2px solid var(--text);
-  margin-top: 8px;
-}
-
-.link {
-  background: none;
-  border: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  min-height: 44px;
-  padding: 0 4px;
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.9rem;
-  margin: 6px 0 0;
-}
-
-.field-error,
-.error {
-  color: var(--poor);
-  font-size: 0.9rem;
-  margin: 4px 0 0;
-  min-height: 0;
-}
-
-.warning {
-  color: var(--fair);
-  margin: 8px 0 0;
-}
-
-.message {
-  margin: 10px 0 0;
 }
 
 .tx-panel {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--panel);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .tx-status {
   font-weight: 700;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 
-progress,
-meter {
+.tx-remaining {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.sent-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Progress bar (Sending state) */
+progress {
+  appearance: none;
+  display: block;
   width: 100%;
-  height: 14px;
+  height: 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--accent);
+  accent-color: var(--accent);
 }
 
+progress::-webkit-progress-bar {
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+progress::-webkit-progress-value {
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+/* ===== Listen view ===== */
 .listen-controls {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
+}
+
+.listen-controls .secondary {
+  margin-top: var(--space-2);
+}
+
+.listen-inline-icon {
+  vertical-align: -4px;
+  margin-right: var(--space-1);
 }
 
 .meter {
-  padding: 12px;
-  border: 1px solid var(--line);
+  padding: var(--space-3);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--surface);
 }
 
 .meter-row {
   display: grid;
-  grid-template-columns: 60px 1fr auto auto;
-  gap: 8px;
+  grid-template-columns: 60px minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
+}
+
+meter {
+  width: 100%;
+  height: 14px;
 }
 
 .meter-value {
@@ -377,51 +724,65 @@ meter {
 }
 
 .receiving {
+  display: inline-flex;
+  align-items: center;
   color: var(--accent);
   font-weight: 700;
 }
 
+/* Received-alert log: severity stripe and icon color per entry (Req 3.5). */
 .alerts {
   list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
-  gap: 10px;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+
+.alerts li + li {
+  margin-top: 0;
 }
 
 .alert {
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--accent);
+  padding: var(--space-3);
+  border: 1px solid var(--control-border);
+  border-left: 6px solid var(--sev, var(--accent));
   border-radius: var(--radius);
-  background: var(--panel);
-  padding: 10px 12px;
+  background: var(--surface);
 }
 
 .alert-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: 1.1rem;
 }
 
 .alert-icon {
-  font-size: 1.5rem;
+  display: inline-flex;
+  color: var(--sev, var(--text));
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
   margin-left: auto;
-  font-size: 0.75rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--good);
+  border-radius: var(--radius-sm);
   color: var(--good);
-  border-radius: 999px;
-  padding: 1px 8px;
+  font-size: 0.75rem;
+}
+
+.badge .listen-inline-icon {
+  vertical-align: -2px;
 }
 
 .alert dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 12px;
-  margin: 8px 0 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
 }
 
 .alert dt {
@@ -430,12 +791,24 @@ meter {
 
 .alert dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
+.listen-clear {
+  margin-top: var(--space-3);
+}
+
+/* ===== About view ===== */
 .offline-status {
-  padding: 10px 12px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
+}
+
+.offline-status svg {
+  vertical-align: -4px;
+  margin-right: var(--space-2);
 }
 
 .offline-status.ready {
@@ -446,18 +819,171 @@ meter {
 table {
   border-collapse: collapse;
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 caption {
   text-align: left;
   font-weight: 700;
-  padding-bottom: 6px;
+  padding: 0 0 var(--space-2);
 }
 
 th,
 td {
-  border-bottom: 1px solid var(--line);
-  padding: 6px 4px;
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--control-border);
   text-align: left;
+  vertical-align: top;
+}
+
+/* ===== App shell (task 11.3, src/app/main.ts) ===== */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2);
+}
+
+.offline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--good);
+  border-radius: var(--radius-sm);
+  color: var(--good);
+  font-size: 0.8rem;
+}
+
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Tab_Bar: sticky to the viewport top (Req 12.5); main.ts writes its height to --tabbar-h. */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--bg);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs button[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* ===== States ===== */
+
+/* Short color transitions; disabled under reduced motion (media query below). */
+button,
+.seg span,
+.place-option {
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+@media (hover: hover) {
+  .preset:not(:disabled):not([aria-pressed='true']):hover,
+  .chip:not(:disabled):not([aria-pressed='true']):hover,
+  .step:not(:disabled):hover,
+  .secondary:not(:disabled):hover,
+  .tabs button:not([aria-selected='true']):hover,
+  .seg:hover input:not(:checked):not(:disabled) + span,
+  .place-option:not([aria-selected='true']):hover {
+    background: var(--surface-2);
+  }
+}
+
+/* Disabled: no-alert-type Send button, locked compose controls while Sending/Sent,
+   headcount limits, and "Locating…" (text 7.64:1). */
+button:disabled,
+input:disabled,
+select:disabled,
+.primary:disabled,
+.secondary:disabled,
+.preset:disabled,
+.chip:disabled,
+.step:disabled {
+  border-color: var(--disabled-bg);
+  background: var(--disabled-bg);
+  box-shadow: none;
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.preset:disabled .preset-icon {
+  color: var(--disabled-text);
+}
+
+.seg input:disabled + span {
+  border-color: var(--disabled-bg);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.seg input:disabled + span .speed-secondary {
+  color: var(--disabled-text);
+}
+
+/* A locked selection keeps its 3 px border and check, so it stays readable without color. */
+.preset[aria-pressed='true']:disabled,
+.chip[aria-pressed='true']:disabled,
+.seg input:checked:disabled + span {
+  border-color: var(--disabled-text);
+}
+
+/* ===== Media queries ===== */
+@media (min-width: 768px) {
+  #app {
+    padding: 0 var(--space-6) var(--space-8);
+  }
+}
+
+/* Smooth scrolling only when the user has not asked for reduced motion (Req 12.9). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Reduced motion: no transitions or animations. The Sending countdown is JS text,
+   so it keeps updating (Req 12.9, 12.10). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

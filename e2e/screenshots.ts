@@ -13,7 +13,8 @@ const page = await context.newPage();
 await page.goto('http://127.0.0.1:4173');
 await page.getByRole('button', { name: /Need medical help/ }).click();
 await page.getByRole('radio', { name: 'Place' }).check();
-await page.locator('#place').selectOption('2');
+await page.locator('#place-search').fill('Shelter');
+await page.getByRole('option', { name: 'Shelter A' }).click(); // commits place index 2
 for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'More people' }).click();
 await page.screenshot({ path: 'test-results/send.png', fullPage: true });
 await page.getByRole('tab', { name: 'Listen' }).click();

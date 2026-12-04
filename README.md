@@ -10,7 +10,9 @@ No network, Bluetooth, or server is used after the first load.
 
 Audio data transfer through a phone speaker and microphone is slow. This app is designed for **reliability over speed**: slow symbols, a 16-bit CRC, and every alert sent three times.
 
-| | Slow (default) | Slower |
+The app offers two speeds: **Standard (recommended)**, the default, and **Extra reliable (slower)**. They map to the [protocol.md](protocol.md) profiles `slow` and `slower`.
+
+| | Standard (recommended) | Extra reliable (slower) |
 |---|---|---|
 | Bit rate | 40 bit/s | 20 bit/s |
 | One copy (112 symbols: preamble, sync, 10-byte body) | 2.8 s | 5.6 s |
@@ -29,7 +31,7 @@ A cough, a door, or a dropped phone can corrupt one copy. The sender repeats the
 
 From `npm run test:roundtrip` (white noise, 20 seeds, 48 kHz). "Wideband SNR" is total signal power over total noise power across the whole audio band.
 
-| Wideband SNR | Slow | Slower |
+| Wideband SNR | Standard (recommended) | Extra reliable (slower) |
 |---|---|---|
 | +20, +10, 0, −10 dB | 20/20 decoded (required) | 20/20 decoded (required) |
 | −15 dB | 19/20 | 20/20 |
@@ -50,7 +52,7 @@ Real rooms add echo, uneven speaker response, and noise that is not white. Expec
 1. **Open the app once while online, over HTTPS** (or on `localhost`), and wait for **Ready offline**. The first load must happen online; after that it works in airplane mode.
 2. Sender: **Send** tab → choose an alert type, a place or coordinates, and a headcount → **Send alert**. Turn the media volume up. On iPhone, also check the silent switch.
 3. Receiver: **Listen** tab → **Start listening**, keep the screen on and the app in front. A valid alert appears with a **CRC OK** badge.
-4. If the signal reads **Poor**, move closer, reduce background noise, or switch the sender to **Slower** (the receiver decodes both speeds automatically).
+4. If the signal reads **Poor**, move closer, reduce background noise, or switch the sender to **Extra reliable (slower)** (the receiver decodes both speeds automatically).
 
 Typed coordinates are rounded to a 0.01° grid (about 1 km) before sending. The app shows the rounded value first.
 

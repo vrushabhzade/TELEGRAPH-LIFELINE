@@ -30,10 +30,10 @@ Sender media volume: ______
 
 | Speed | Distance | Sends | Decoded (CRC OK) | Wrong alerts | Tone SNR range | Notes |
 |---|---|---|---|---|---|---|
-| Slow | 0.5 m | 10 | | | | |
-| Slow | 1 m | 10 | | | | |
-| Slower | 0.5 m | 10 | | | | |
-| Slower | 1 m | 10 | | | | |
+| Standard (recommended) | 0.5 m | 10 | | | | |
+| Standard (recommended) | 1 m | 10 | | | | |
+| Extra reliable (slower) | 0.5 m | 10 | | | | |
+| Extra reliable (slower) | 1 m | 10 | | | | |
 
 "Wrong alerts" must be 0. Any wrong alert is a release blocker.
 
