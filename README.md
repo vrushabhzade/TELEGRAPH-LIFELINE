@@ -4,8 +4,6 @@ An offline web app that sends a short, structured emergency alert from one phone
 
 No network, Bluetooth, or server is used after the first load.
 
-**Demo:** [Watch the 2:20 simulated browser demo](docs/demo/telegraph-lifeline-simulated-demo.mp4). It uses two browser phone views and a fake microphone; the physical two-phone proof is still pending.
-
 > **This does not replace emergency services.** If you can reach them, call them.
 
 ## Realistic targets
