@@ -269,3 +269,7 @@ e2e/                                Playwright offline, media and accessibility 
 - [ ] Physical-phone backup video
 
 Physical-device evidence is intentionally left unchecked until it has actually been recorded.
+
+## License
+
+Telegraph Lifeline is available under the **MIT License**. See [`LICENSE`](LICENSE) for the full terms.
